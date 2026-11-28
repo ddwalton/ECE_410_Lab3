@@ -34,11 +34,11 @@ ARCHITECTURE rtl OF instr_mem IS
         8 => x"03", 9 => x"26", 10 => x"C0", 11 => x"00",   -- lw x12, 12(x0)
         12 => x"B3", 13 => x"06", 14 => x"B6", 15 => x"00", -- add x13, x12, x11
         16 => x"93", 17 => x"00", 18 => x"00", 19 => x"00", -- addi x1, x0, 0      ; val = 0
-        20 => x"13", 21 => x"01", 22 => x"90", 23 => x"01", -- addi x2, x0, 25     ; len = 25
+        20 => x"13", 21 => x"01", 22 => x"20", 23 => x"03", -- addi x2, x0, 50     ; len = 50
         24 => x"93", 25 => x"01", 26 => x"00", 27 => x"00", -- addi x3, x0, 0      ; i = 0
         -- LOOP: (Address 28)
         28 => x"93", 29 => x"80", 30 => x"A0", 31 => x"00", -- addi x1, x1, 10     ; val = val + 10
-        32 => x"E3", 33 => x"CE", 34 => x"20", 35 => x"FE", -- blt  x1, x2, LOOP   ; branch to 28 (offset = -4)
+        32 => x"E3", 33 => x"CE", 34 => x"20", 35 => x"FE", -- blt  x1, x2, LOOP   ; branch to 28 (offset =-4)
         36 => x"E3", 37 => x"0E", 38 => x"00", 39 => x"FC", -- beq  x0, x0, BEGIN  ; branch to 0  (offset = -36)
         OTHERS => (OTHERS => '0')
     );
