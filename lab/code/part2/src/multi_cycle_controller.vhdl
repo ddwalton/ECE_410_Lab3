@@ -180,6 +180,7 @@ BEGIN
                 -- pc_write_s   <= '1';
 
             WHEN FETCH =>
+                next_state   <= DECODE;
                 adr_src_s    <= '0';
                 ir_write_s   <= '1';
 
@@ -249,7 +250,6 @@ BEGIN
                 reg_write_s  <= '1';
                 next_state   <= FETCH;
             
-
             WHEN MEM_W =>
             -- mem[alu_reg] <= rs2_reg
             result_src_s <= "00"; -- alu_reg
