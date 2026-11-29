@@ -43,7 +43,7 @@ ARCHITECTURE behavioral OF multi_cycle_controller IS
     --------------------------------------------------------------------------
     -- State and Instruction Type Definitions
     --------------------------------------------------------------------------
-    TYPE instr IS (LW, SW, ADD, BEQ, JALR, NOP);
+    TYPE instr IS (LW, SW, ADD, SLL_I, BEQ, JALR, ADDI, NOP);
     TYPE instruction_type IS (U, J, I, S, B, R);
     TYPE state_type IS (
         RESET_INIT,
@@ -72,6 +72,9 @@ ARCHITECTURE behavioral OF multi_cycle_controller IS
     CONSTANT OPCODE_ADD : STD_LOGIC_VECTOR(6 DOWNTO 0) := "0110011";
     CONSTANT OPCODE_BEQ : STD_LOGIC_VECTOR(6 DOWNTO 0) := "1100011";
     CONSTANT OPCODE_JALR : STD_LOGIC_VECTOR(6 DOWNTO 0) := "1100111"; -- jump and link register (for subroutines)
+    CONSTANT OPCODE_ADDI : STD_LOGIC_VECTOR(6 DOWNTO 0) := "0010011";
+    CONSTANT OPCODE_SLL : STD_LOGIC_VECTOR(6 DOWNTO 0) := "0110011";
+
 
     TYPE imm_codes IS ARRAY (instruction_type) OF STD_LOGIC_VECTOR(2 DOWNTO 0);
     CONSTANT imm_code : imm_codes := (
@@ -120,18 +123,19 @@ BEGIN
     --------------------------------------------------------------------------
     -- Instruction decoding and immediate selection
     --------------------------------------------------------------------------
-    WITH op_code SELECT
-        instruction <=
-            LW  WHEN OPCODE_LW,
-            SW  WHEN OPCODE_SW,
-            ADD WHEN OPCODE_ADD,
-            BEQ WHEN OPCODE_BEQ,
-            JALR WHEN OPCODE_JALR,
-            NOP WHEN OTHERS;
+    instruction <=
+        LW    WHEN op_code = OPCODE_LW ELSE
+        SW    WHEN op_code = OPCODE_SW ELSE
+        ADD   WHEN op_code = OPCODE_ADD AND funct3 = "000" ELSE
+        SLL_I WHEN op_code = OPCODE_SLL AND funct3 = "001" ELSE
+        BEQ   WHEN op_code = OPCODE_BEQ ELSE
+        JALR  WHEN op_code = OPCODE_JALR ELSE
+        ADDI  WHEN op_code = OPCODE_ADDI ELSE
+        NOP;
 
     WITH op_code SELECT
         instr_type <=
-            I WHEN OPCODE_LW,
+            I WHEN OPCODE_LW | OPCODE_JALR | OPCODE_ADDI,
             S WHEN OPCODE_SW,
             B WHEN OPCODE_BEQ,
             R WHEN OTHERS;
@@ -205,7 +209,7 @@ BEGIN
                 CASE op_code IS
                     WHEN OPCODE_LW | OPCODE_SW =>
                         next_state <= MEM_ADR;
-                    WHEN OPCODE_ADD =>
+                    WHEN OPCODE_ADD | OPCODE_ADDI =>
                         next_state <= EXECUTE;
                     WHEN OPCODE_BEQ =>
                         next_state <= BRANCH;
@@ -217,11 +221,21 @@ BEGIN
             
                         
             WHEN EXECUTE =>
-                -- alu_reg <= rs1_reg + rs2_reg
-                alu_src_a_s  <= "10"; -- rs1_reg
-                alu_src_b_s  <= "00"; -- rs2_reg
-                alu_ctrl_s   <= "100"; -- ADD
-                next_state   <= ALU_WB;
+                alu_src_a_s <= "10"; -- rs1_reg
+                CASE instruction IS
+                    WHEN ADD =>
+                        alu_src_b_s <= "00";  -- rs2_reg
+                        alu_ctrl_s  <= "100"; -- ADD
+                    WHEN ADDI =>
+                        alu_src_b_s <= "01";  -- imm_ext
+                        alu_ctrl_s  <= "100"; -- ADD
+                    WHEN SLL_I =>
+                        alu_src_b_s <= "00";  -- rs2_reg
+                        alu_ctrl_s  <= "110"; -- SLL
+                    WHEN OTHERS =>
+                        NULL;
+                END CASE;
+                next_state <= ALU_WB;
             
             WHEN MEM_ADR =>
                 -- alu_reg <= rs1_reg + imm_ext
