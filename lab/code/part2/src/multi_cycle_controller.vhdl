@@ -176,21 +176,19 @@ BEGIN
         CASE current_state IS
             WHEN RESET_INIT =>
                 next_state   <= FETCH;
-                --ir_write_s   <= '1';
-                --pc_write_s   <= '1';
+                -- ir_write_s   <= '1';
+                -- pc_write_s   <= '1';
 
             WHEN FETCH =>
-                next_state   <= DECODE;
-                -- IR <= M(PC) 
-                adr_src_s <= '0';
-                ir_write_s <='1';
+                adr_src_s    <= '0';
+                ir_write_s   <= '1';
 
-                -- PC <= PC +4
-                alu_src_a_s <= "00"; -- PC
-                alu_src_b_s <= "10"; -- +4
-                alu_ctrl_s <= "100"; -- ADD
+                -- PC <= PC + 4
+                alu_src_a_s  <= "01"; -- pc
+                alu_src_b_s  <= "10"; -- +4
+                alu_ctrl_s   <= "100"; -- ADD
                 result_src_s <= "01"; -- alu_result
-                pc_write_s <= '1';
+                pc_write_s   <= '1';
 
             WHEN DECODE =>
                 -- rs1_reg <= rs1_data, rs2_reg <= rs2_data (latched automatically)

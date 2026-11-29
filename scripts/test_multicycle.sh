@@ -53,4 +53,12 @@ for file in "${test_files[@]}"; do
     $COMPILER "$file" || exit 1
 done
 
+echo "Elaborating multi_cycle_riscv_tb..."
+ghdl -e multi_cycle_riscv_tb
+
 echo "Compilation complete."
+
+echo "Creating wave.vcd in current directory..."
+ghdl -r multi_cycle_riscv_tb --ieee-asserts=disable-at-0 --vcd=wave.vcd
+
+echo "Now you can simulate the wave.vcd"
