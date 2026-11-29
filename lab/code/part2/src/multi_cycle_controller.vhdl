@@ -50,6 +50,7 @@ ARCHITECTURE behavioral OF multi_cycle_controller IS
         FETCH,
         DECODE,
         MEM_ADR,
+        EXECUTE,
         MEM_READ,
         MEM_WB,
         ALU_WB,
@@ -175,68 +176,100 @@ BEGIN
         CASE current_state IS
             WHEN RESET_INIT =>
                 next_state   <= FETCH;
-                ir_write_s   <= '1';
-                pc_write_s   <= '1';
+                --ir_write_s   <= '1';
+                --pc_write_s   <= '1';
 
             WHEN FETCH =>
                 next_state   <= DECODE;
-                IF op_code = OPCODE_BEQ THEN
-                    alu_src_a_s  <= "00";
-                    alu_src_b_s  <= "01";
-                END IF;
+                -- IR <= M(PC) 
+                adr_src_s <= '0';
+                ir_write_s <='1';
+
+                -- PC <= PC +4
+                alu_src_a_s <= "00"; -- PC
+                alu_src_b_s <= "10"; -- +4
+                alu_ctrl_s <= "100"; -- ADD
+                result_src_s <= "01"; -- alu_result
+                pc_write_s <= '1';
 
             WHEN DECODE =>
+                -- rs1_reg <= rs1_data, rs2_reg <= rs2_data (latched automatically)
+                -- alu_reg <= pc_old + imm_ext (precompute branch target)
+                alu_src_a_s  <= "00"; -- pc_old
+                alu_src_b_s  <= "01"; -- imm_ext
+                alu_ctrl_s   <= "100"; -- ADD
+
                 CASE op_code IS
                     WHEN OPCODE_LW | OPCODE_SW =>
-                        next_state   <= MEM_ADR;
-                        alu_src_a_s  <= "10";
-                        alu_src_b_s  <= "01";
-                        result_src_s <= "00";
-
+                        next_state <= MEM_ADR;
                     WHEN OPCODE_ADD =>
-                        next_state   <= ALU_WB;
-                        reg_write_s  <= '1';
-
+                        next_state <= EXECUTE;
                     WHEN OPCODE_BEQ =>
                         next_state <= BRANCH;
-                        alu_src_a_s  <= "10";
-                        alu_src_b_s  <= "00";
-                        alu_ctrl_s   <= "101";
-                        result_src_s <= "00";
-                        pc_write_s <= zero_flag;
-
                     WHEN OTHERS =>
-                        NULL;
+                        next_state <= FETCH; -- NOP / unknown opcode
                 END CASE;
-
+            
+                        
+            WHEN EXECUTE =>
+                -- alu_reg <= rs1_reg + rs2_reg
+                alu_src_a_s  <= "10"; -- rs1_reg
+                alu_src_b_s  <= "00"; -- rs2_reg
+                alu_ctrl_s   <= "100"; -- ADD
+                next_state   <= ALU_WB;
+            
             WHEN MEM_ADR =>
-                result_src_s <= "00";
-                adr_src_s    <= '1';
+                -- alu_reg <= rs1_reg + imm_ext
+                alu_src_a_s  <= "10"; -- rs1_reg
+                alu_src_b_s  <= "01"; -- imm_ext
+                alu_ctrl_s   <= "100"; -- ADD
 
                 CASE instruction IS
                     WHEN LW =>
-                        next_state <= MEM_READ;    
-
+                        next_state <= MEM_READ;
                     WHEN SW =>
-                        next_state   <= MEM_W;
-                        mem_write_s  <= '1';
-
+                        next_state <= MEM_W;
                     WHEN OTHERS =>
                         next_state <= FETCH;
                 END CASE;
-
-            WHEN MEM_READ =>
-                next_state   <= MEM_WB;
-                result_src_s <= "10";
+            
+            WHEN ALU_WB =>
+                -- rd <= alu_reg
+                result_src_s <= "00"; -- alu_reg
                 reg_write_s  <= '1';
+                next_state   <= FETCH;
+            
+            WHEN MEM_READ =>
+                -- data_reg <= mem[alu_reg]
+                result_src_s <= "00"; -- alu_reg
+                adr_src_s    <= '1';  -- result_mux_o
+                next_state   <= MEM_WB;
+            
+            WHEN MEM_WB =>
+                -- rd <= data_reg
+                result_src_s <= "10"; -- data_reg
+                reg_write_s  <= '1';
+                next_state   <= FETCH;
+            
 
-            WHEN MEM_WB | ALU_WB | MEM_W | BRANCH =>
-                next_state    <= FETCH;
-                ir_write_s    <= '1';
-                pc_write_s    <= '1';
+            WHEN MEM_W =>
+            -- mem[alu_reg] <= rs2_reg
+            result_src_s <= "00"; -- alu_reg
+            adr_src_s    <= '1';  -- result_mux_o
+            mem_write_s  <= '1';
+            next_state   <= FETCH;
+
+            WHEN BRANCH =>
+                -- Compare rs1_reg - rs2_reg; if zero_flag = '1', pc <= alu_reg
+                alu_src_a_s  <= "10"; -- rs1_reg
+                alu_src_b_s  <= "00"; -- rs2_reg
+                alu_ctrl_s   <= "101"; -- SUB
+                result_src_s <= "00"; -- alu_reg (holds pc_old + imm_ext from DECODE)
+                pc_write_s   <= zero_flag;
+                next_state   <= FETCH;
 
             WHEN OTHERS =>
-                next_state <= FETCH;
+                next_state <= FETCH; -- go back to fetch
 
         END CASE;
     END PROCESS;
