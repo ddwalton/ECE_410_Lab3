@@ -43,7 +43,7 @@ ARCHITECTURE behavioral OF multi_cycle_controller IS
     --------------------------------------------------------------------------
     -- State and Instruction Type Definitions
     --------------------------------------------------------------------------
-    TYPE instr IS (LW, SW, ADD, SLL_I, BEQ, JALR, ADDI, NOP);
+    TYPE instr IS (LW, SW, ADD, SLL_I, BEQ, JALR, ADDI, HALT, NOP);
     TYPE instruction_type IS (U, J, I, S, B, R);
     TYPE state_type IS (
         RESET_INIT,
@@ -57,7 +57,8 @@ ARCHITECTURE behavioral OF multi_cycle_controller IS
         MEM_W,
         BRANCH,
         JALR, -- jump and link
-        JALR_WB -- writeback to rd
+        JALR_WB, -- writeback to rd
+        HALT -- stop CPU
     );
 
     SIGNAL current_state, next_state : state_type := RESET_INIT;
@@ -74,6 +75,7 @@ ARCHITECTURE behavioral OF multi_cycle_controller IS
     CONSTANT OPCODE_JALR : STD_LOGIC_VECTOR(6 DOWNTO 0) := "1100111"; -- jump and link register (for subroutines)
     CONSTANT OPCODE_ADDI : STD_LOGIC_VECTOR(6 DOWNTO 0) := "0010011";
     CONSTANT OPCODE_SLL : STD_LOGIC_VECTOR(6 DOWNTO 0) := "0110011";
+    CONSTANT OPCODE_HALT : STD_LOGIC_VECTOR(6 DOWNTO 0) := "1110011"; -- overwrites ecall/ebreak
 
 
     TYPE imm_codes IS ARRAY (instruction_type) OF STD_LOGIC_VECTOR(2 DOWNTO 0);
@@ -215,6 +217,8 @@ BEGIN
                         next_state <= BRANCH;
                     WHEN OPCODE_JALR =>
                         next_state <= JALR; -- jump and link
+                    WHEN OPCODE_HALT =>
+                        next_state <= HALT;
                     WHEN OTHERS =>
                         next_state <= FETCH; -- NOP / unknown opcode
                 END CASE;
@@ -303,7 +307,10 @@ BEGIN
                 result_src_s <= "01"; -- alu_result
                 reg_write_s  <= '1';
                 next_state   <= FETCH;
-
+            
+            WHEN HALT =>
+                -- stay in HALT until reset is applied
+                next_state <= HALT;
             WHEN OTHERS =>
                 next_state <= FETCH; -- go back to fetch
 
