@@ -43,7 +43,7 @@ ARCHITECTURE behavioral OF multi_cycle_controller IS
     --------------------------------------------------------------------------
     -- State and Instruction Type Definitions
     --------------------------------------------------------------------------
-    TYPE instr IS (LW, SW, ADD, BEQ, NOP);
+    TYPE instr IS (LW, SW, ADD, BEQ, JALR, NOP);
     TYPE instruction_type IS (U, J, I, S, B, R);
     TYPE state_type IS (
         RESET_INIT,
@@ -55,7 +55,9 @@ ARCHITECTURE behavioral OF multi_cycle_controller IS
         MEM_WB,
         ALU_WB,
         MEM_W,
-        BRANCH
+        BRANCH,
+        JALR, -- jump and link
+        JALR_WB -- writeback to rd
     );
 
     SIGNAL current_state, next_state : state_type := RESET_INIT;
@@ -69,6 +71,7 @@ ARCHITECTURE behavioral OF multi_cycle_controller IS
     CONSTANT OPCODE_SW  : STD_LOGIC_VECTOR(6 DOWNTO 0) := "0100011";
     CONSTANT OPCODE_ADD : STD_LOGIC_VECTOR(6 DOWNTO 0) := "0110011";
     CONSTANT OPCODE_BEQ : STD_LOGIC_VECTOR(6 DOWNTO 0) := "1100011";
+    CONSTANT OPCODE_JALR : STD_LOGIC_VECTOR(6 DOWNTO 0) := "1100111"; -- jump and link register (for subroutines)
 
     TYPE imm_codes IS ARRAY (instruction_type) OF STD_LOGIC_VECTOR(2 DOWNTO 0);
     CONSTANT imm_code : imm_codes := (
@@ -123,6 +126,7 @@ BEGIN
             SW  WHEN OPCODE_SW,
             ADD WHEN OPCODE_ADD,
             BEQ WHEN OPCODE_BEQ,
+            JALR WHEN OPCODE_JALR,
             NOP WHEN OTHERS;
 
     WITH op_code SELECT
@@ -180,7 +184,6 @@ BEGIN
                 -- pc_write_s   <= '1';
 
             WHEN FETCH =>
-                next_state   <= DECODE;
                 adr_src_s    <= '0';
                 ir_write_s   <= '1';
 
@@ -190,6 +193,7 @@ BEGIN
                 alu_ctrl_s   <= "100"; -- ADD
                 result_src_s <= "01"; -- alu_result
                 pc_write_s   <= '1';
+                next_state   <= DECODE;
 
             WHEN DECODE =>
                 -- rs1_reg <= rs1_data, rs2_reg <= rs2_data (latched automatically)
@@ -205,6 +209,8 @@ BEGIN
                         next_state <= EXECUTE;
                     WHEN OPCODE_BEQ =>
                         next_state <= BRANCH;
+                    WHEN OPCODE_JALR =>
+                        next_state <= JALR; -- jump and link
                     WHEN OTHERS =>
                         next_state <= FETCH; -- NOP / unknown opcode
                 END CASE;
@@ -264,6 +270,24 @@ BEGIN
                 alu_ctrl_s   <= "101"; -- SUB
                 result_src_s <= "00"; -- alu_reg (holds pc_old + imm_ext from DECODE)
                 pc_write_s   <= zero_flag;
+                next_state   <= FETCH;
+            
+            WHEN JALR =>
+                -- PC <= rs1_reg + imm_ext
+                alu_src_a_s  <= "10"; -- rs1_reg
+                alu_src_b_s  <= "01"; -- imm_ext
+                alu_ctrl_s   <= "100"; -- ADD
+                result_src_s <= "01"; -- alu_result
+                pc_write_s   <= '1';
+                next_state   <= JALR_WB;
+
+            WHEN JALR_WB =>
+                -- rd <= pc_old + 4
+                alu_src_a_s  <= "00"; -- pc_old
+                alu_src_b_s  <= "10"; -- 4
+                alu_ctrl_s   <= "100"; -- ADD
+                result_src_s <= "01"; -- alu_result
+                reg_write_s  <= '1';
                 next_state   <= FETCH;
 
             WHEN OTHERS =>
