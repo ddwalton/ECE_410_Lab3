@@ -120,7 +120,7 @@ BEGIN
     alu_src_a  <= alu_src_a_s;
     alu_src_b  <= alu_src_b_s;
     alu_ctrl   <= alu_ctrl_s;
-    output_en  <= '1';
+--    output_en  <= '0';
 
     --------------------------------------------------------------------------
     -- Instruction decoding and immediate selection
@@ -163,6 +163,7 @@ BEGIN
     --------------------------------------------------------------------------
     PROCESS (current_state, op_code, instruction, zero_flag)
     BEGIN
+        output_en <= '0';
         -- Default control signal values
         -- Instruction register and program counter updates
         pc_write_s   <= '0';
@@ -311,6 +312,7 @@ BEGIN
             WHEN HALT =>
                 -- stay in HALT until reset is applied
                 next_state <= HALT;
+                output_en <= '1';
             WHEN OTHERS =>
                 next_state <= FETCH; -- go back to fetch
 
