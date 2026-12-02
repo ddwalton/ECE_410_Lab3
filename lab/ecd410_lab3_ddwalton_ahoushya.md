@@ -9,6 +9,8 @@ Lab Section: D31
 ## Abstract
 > Provide a summary of the lab objectives, design approach, and key results. The abstract should be no more than 150 words.
 
+In this lab, we extended and modified two versions of a RISC-V CPU. First, we updated the datapath and controller of a single-cycle CPU to support branch instructions (`BEQ`, `BLT`, `BGE`). This required adding new opcodes and a `pc_src` control bit to the controller, while updating the datapath with a standalone branch comparator that compared registers based on the opcode, a branch adder, and an immediate-extending unit. Second, we modified a multi-cycle CPU controlled by a finite state machine (FSM) with states including `FETCH`, `DECODE`, `EXECUTE`, and `REG_WB`. After fixing the FSM to enable the correct control bits, we added three instructions: `JALR` (jump and link register), `ADDI` (add immediate), and `SLL` (shift logical left), modifying the ALU to support the latter. Upon completing each stage, we wrote a testbench program to memory to verify every new instruction.
+
 ## Design
 > Provide detailed explanation of your design process, including the following components:
 
