@@ -1,4 +1,4 @@
-# ECE 410 Lab 3: RISC-V CPU design & extension in VHDL
+# ECE 410 Lab 3: RISC-V CPU Design & Extension in VHDL
 
 Names: Dion Walton, Anahita Houshyar
 
