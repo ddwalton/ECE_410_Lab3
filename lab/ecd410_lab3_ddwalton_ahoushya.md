@@ -422,6 +422,17 @@ One discrepancy appeared in Figure 16: after the instruction at PC `0x2C` (`halt
 ## Conclusion
 > Summarize the outcomes of the lab, including any challenges encountered and how they were addressed. Discuss the effectiveness of the design and any potential improvements.
 
+The simulations demonstrated the expected operation of the tested single-cycle and multi-cycle CPU instructions. In the single-cycle design, `x1` reached 50 (`0x32`), and the branch behavior matched the program’s loop conditions. In the multi-cycle design, `x6` reached 5 and the multiplication subroutine produced `x10 = 150` (`0x96`); the `jalr` return also sent the PC back to the instruction after the call.
+
+### Challenges Encountered
+
+One challenge was that the original multi-cycle controller code did not work correctly. We had to debug the FSM and fix its state transitions and control signals so the instructions would run properly.
+
+It was also difficult to check the final assembly program. Assembly can be hard to read, and a mistake in an instruction or branch address can make the CPU go to the wrong place. We used the waveforms to follow the PC, instructions, and register values while checking the program.
+
+The datapath was also hard to follow because it was large and mostly flat. Most of the components were shown at the same level instead of being divided into smaller parts. This made it difficult to track the signals and understand how data moved through the CPU. A clearer schematic or a more modular design would make it easier to debug.
+
+
 ## References
 > Cite any references used during the lab, including textbooks, websites, articles or AI Assistants.
 
