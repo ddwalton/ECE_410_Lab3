@@ -180,7 +180,9 @@ For the multi-cycle CPU, the jump and link register (`JALR`) instruction does no
 
 #### Multi-Cycle RISC-V CPU FSM
 
-![alt text](images/multi_cycle_fsm.png)
+![Figure 1: Multi-cycle RISC-V CPU FSM](images/multi_cycle_fsm.png)
+
+*Figure 1. Multi-cycle RISC-V CPU FSM.*
 
 ### Truth Table & Functional Block Diagram
 > Provide a truth table for small designs or for internal blocks if the design is complex. This should outline the expected outputs for all possible inputs. Additionally, include a functional block diagram that illustrates the overall structure and major components of your design, showing how different blocks interact with each other.
@@ -190,23 +192,39 @@ For the multi-cycle CPU, the jump and link register (`JALR`) instruction does no
 
 #### Single-Cycle RISC-V CPU Schematic
 
-![alt text](images/single_cycle_full.png)
+![Figure 2: Single-cycle CPU synthesized schematic](images/single_cycle_full.png)
 
-![alt text](images/single_cycle_controller.png)
+*Figure 2. Single-cycle CPU synthesized schematic.*
 
-![alt text](images/single_cycle_datapath.png)
+![Figure 3: Single-cycle CPU controller schematic](images/single_cycle_controller.png)
 
-![alt text](images/single_cycle_components.png)
+*Figure 3. Single-cycle CPU controller schematic.*
+
+![Figure 4: Single-cycle CPU datapath schematic](images/single_cycle_datapath.png)
+
+*Figure 4. Single-cycle CPU datapath schematic.*
+
+![Figure 5: Single-cycle CPU component schematics](images/single_cycle_components.png)
+
+*Figure 5. Single-cycle CPU component schematics.*
 
 #### Multi-Cycle RISC-V CPU Schematic
 
-![alt text](images/multi_cycle_full.png)
+![Figure 6: Multi-cycle CPU synthesized schematic](images/multi_cycle_full.png)
 
-![alt text](images/multi_cycle_controller.png)
+*Figure 6. Multi-cycle CPU synthesized schematic.*
 
-![alt text](images/multi_cycle_datapath.png)
+![Figure 7: Multi-cycle CPU controller schematic](images/multi_cycle_controller.png)
 
-![alt text](images/multi_cycle_alu.png)
+*Figure 7. Multi-cycle CPU controller schematic.*
+
+![Figure 8: Multi-cycle CPU datapath schematic](images/multi_cycle_datapath.png)
+
+*Figure 8. Multi-cycle CPU datapath schematic.*
+
+![Figure 9: Multi-cycle CPU ALU schematic](images/multi_cycle_alu.png)
+
+*Figure 9. Multi-cycle CPU ALU schematic.*
 
 ## Simulation
 > Document the simulation and results, including:
@@ -353,27 +371,54 @@ SIGNAL RAM : memory_data := (
 
 The following simulation results show the correct operation of the program described in the previous section. What should be noted is the program counter (`pc[31:0]`), which jumps back to 0 when the program ends, looping the program over again, and when `x1 < x2`. Also notice that the final value of `x1` is `0x32 = 50`.
 
-![alt text](images/single_cycle_tb_1.png)
+![Figure 10: Single-cycle CPU simulation waveform 1](images/single_cycle_tb_1.png)
 
-![alt text](images/single_cycle_tb_2.png)
+*Figure 10. Single-cycle CPU simulation waveform 1.*
+
+![Figure 11: Single-cycle CPU simulation waveform 2](images/single_cycle_tb_2.png)
+
+*Figure 11. Single-cycle CPU simulation waveform 2.*
 
 #### Multi-Cycle Simulation Results
 
 The following shows the results for the multi-cycle CPU testbench. What is important is the final value of `x10`, which correctly gets the value `0x96 = 150`. It also should be noted that the lengths of each instruction (in clock cycles) is in line with how many states each instruction has to go through. Additionally, the program counter correctly goes to the correct addresses for the jump instructions.
 
-![alt text](images/multi_cycle_tb_1.png)
+![Figure 12: Multi-cycle CPU simulation waveform 1](images/multi_cycle_tb_1.png)
 
-![alt text](images/multi_cycle_tb_2.png)
+*Figure 12. Multi-cycle CPU simulation waveform 1.*
 
-![alt text](images/multi_cycle_tb_3.png)
+![Figure 13: Multi-cycle CPU simulation waveform 2](images/multi_cycle_tb_2.png)
 
-![alt text](images/multi_cycle_tb_4.png)
+*Figure 13. Multi-cycle CPU simulation waveform 2.*
 
-![alt text](images/multi_cycle_tb_5.png)
+![Figure 14: Multi-cycle CPU simulation waveform 3](images/multi_cycle_tb_3.png)
+
+*Figure 14. Multi-cycle CPU simulation waveform 3.*
+
+![Figure 15: Multi-cycle CPU simulation waveform 4](images/multi_cycle_tb_4.png)
+
+*Figure 15. Multi-cycle CPU simulation waveform 4.*
+
+![Figure 16: Multi-cycle CPU simulation waveform 5](images/multi_cycle_tb_5.png)
+
+*Figure 16. Multi-cycle CPU simulation waveform 5.*
 
 ## Results 
 > Present the results of your implementation, comparing them with expected outcomes. Discuss any discrepancies and analyze the performance of the design.
 
+### Results
+
+#### Single-Cycle CPU
+
+The single-cycle simulation matched the expected loop behavior. The final value of `x1` was `0x32` (50), matching the expected value. The `blt` instruction returned to the loop while `x1 < x2`; once `x1` reached 50, it stopped branching. The following `beq x0, x0, BEGIN` returned the PC to address 0 (Figures 10 and 11).
+
+#### Multi-Cycle CPU
+
+The multi-cycle loop matched its expected result: `x6` reached 5, equal to `x8`, and the waveform shows `x10` loaded with 5 (Figures 12–14).
+
+The multiplication subroutine also produced the expected result. The simulation showed `x10 = 0x96` (150), matching \(25 \times 6\). The `jalr` return took the PC from `0x48` back to `0x28`, the address of the instruction after the call (Figures 15 and 16).
+
+One discrepancy appeared in Figure 16: after the instruction at PC `0x2C` (`halt`), the PC advanced to `0x30` and the CPU began executing the subroutine again. Therefore, the waveform does not show the CPU stopping at `halt`. The halt instruction encoding and the controller’s HALT decode should be checked.
 ## Conclusion
 > Summarize the outcomes of the lab, including any challenges encountered and how they were addressed. Discuss the effectiveness of the design and any potential improvements.
 
