@@ -144,10 +144,28 @@ For the multi-cycle CPU, the jump and link register (`JALR`) instruction does no
 ### Truth Table & Functional Block Diagram
 > Provide a truth table for small designs or for internal blocks if the design is complex. This should outline the expected outputs for all possible inputs. Additionally, include a functional block diagram that illustrates the overall structure and major components of your design, showing how different blocks interact with each other.
 
-#### Single-Cycle 
-
 ### Synthesized Schematic
 > Include the schematic generated after synthesis, showing the actual hardware implementation of your design. If the schematic is too large, you may break it up into smaller, more manageable pieces for clarity.
+
+#### Single-Cycle RISC-V CPU Schematic
+
+![alt text](images/single_cycle_full.png)
+
+![alt text](images/single_cycle_controller.png)
+
+![alt text](images/single_cycle_datapath.png)
+
+![alt text](images/single_cycle_components.png)
+
+#### Multi-Cycle RISC-V CPU Schematic
+
+![alt text](images/multi_cycle_full.png)
+
+![alt text](images/multi_cycle_controller.png)
+
+![alt text](images/multi_cycle_datapath.png)
+
+![alt text](images/multi_cycle_alu.png)
 
 ## Simulation
 > Document the simulation and results, including:
@@ -158,6 +176,25 @@ For the multi-cycle CPU, the jump and link register (`JALR`) instruction does no
 
 ### Simulation Results
 > Include figures and waveforms from the simulation, accompanied by a brief explanation of the observed results and their significance.
+
+#### Single-Cycle Simulation Results
+
+![alt text](images/single_cycle_tb_1.png)
+
+![alt text](images/single_cycle_tb_2.png)
+
+#### Multi-Cycle Simulation Results
+
+![alt text](images/multi_cycle_tb_1.png)
+
+![alt text](images/multi_cycle_tb_2.png)
+
+![alt text](images/multi_cycle_tb_3.png)
+
+![alt text](images/multi_cycle_tb_4.png)
+
+![alt text](images/multi_cycle_tb_5.png)
+
 
 ## Results 
 > Present the results of your implementation, comparing them with expected outcomes. Discuss any discrepancies and analyze the performance of the design.
