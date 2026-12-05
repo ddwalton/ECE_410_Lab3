@@ -204,7 +204,6 @@ For the multi-cycle CPU, the jump and link register (`JALR`) instruction does no
 *Figure 1. Multi-cycle RISC-V CPU FSM.*
 
 ### Synthesized Schematic
-> Include the schematic generated after synthesis, showing the actual hardware implementation of your design. If the schematic is too large, you may break it up into smaller, more manageable pieces for clarity.
 
 #### Single-Cycle RISC-V CPU Schematic
 
@@ -440,6 +439,10 @@ One challenge was that the original multi-cycle controller code did not work cor
 It was also difficult to check the final assembly program. Assembly can be hard to read, and a mistake in an instruction or branch address can make the CPU go to the wrong place. We used the waveforms to follow the PC, instructions, and register values while checking the program.
 
 The datapath was also hard to follow because it was large and mostly flat in scope. Most of the components are at the same level instead of being divided into smaller contained pieces. This made it difficult to track the signals and understand how data moved through the CPU. Intermediate components containing other components may have made the datapath easier to keep track of.
+
+## References
+
+[1] RISC-V International, *"RV32I Base Integer Instruction Set,"* in *The RISC-V Instruction Set Manual, Volume I: Unprivileged Architecture*, Document Version 20240411. [Online]. Available: [https://docs.riscv.org/reference/isa/v20240411/unpriv/rv32.html](https://docs.riscv.org/reference/isa/v20240411/unpriv/rv32.html) (Accessed: Dec. 5, 2026).
 
 ## Team Contribution
 
