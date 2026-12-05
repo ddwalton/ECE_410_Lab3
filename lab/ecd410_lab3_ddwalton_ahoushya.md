@@ -7,7 +7,6 @@ CCIDs: ddwalton, ahoushya
 Lab Section: D31
 
 ## Abstract
-> Provide a summary of the lab objectives, design approach, and key results. The abstract should be no more than 150 words.
 
 In this lab, we extended and modified two versions of a RISC-V CPU. First, we updated the datapath and controller of a single-cycle CPU to support branch instructions (`BEQ`, `BLT`, `BGE`). This required adding new opcodes and a `pc_src` control bit to the controller, while updating the datapath with a standalone branch comparator that compared registers based on the opcode, a branch adder, and an immediate-extending unit. Second, we modified a multi-cycle CPU controlled by a finite state machine (FSM) with states including `FETCH`, `DECODE`, `EXECUTE`, and `REG_WB`. After fixing the FSM to enable the correct control bits, we added three instructions: `JALR` (jump and link register), `ADDI` (add immediate), and `SLL` (shift logical left), modifying the ALU to support the latter. Upon completing each stage, we wrote a testbench program to memory to verify every new instruction.
 
@@ -31,7 +30,7 @@ WITH ctrl SELECT
 
 ```
 
-For branch instructions, the `branch_comparator` takes in the `funct3` field of the B-type instruction, computes the comparison (e.g., equality for `BEQ`), and outputs either `'0'` or `'1'` depending on the logical value of the comparison. This signal is labelled `br_taken`. The `branch_adder` unconditionally adds the sign-extended immediate to the PC to produce an intermediate signal, `pc_branch`, that is fed into a `branch_mux`. The branch MUX selects between `pc_incr` (PC + 4) and `pc_branch` based on the value of `pc_src AND br_taken`. Note that this solution is technically suboptimal; if this lab were completed again, the `pc_adder` would add either 4 or the branch offset based on the select signal to slightly reduce the amount of hardware.
+For branch instructions, the `branch_comparator` takes in the `funct3` field of the B-type instruction, computes the comparison (e.g., equality for `BEQ`), and outputs either `'0'` or `'1'` depending on the logical value of the comparison. This signal is labelled `br_taken`. The `branch_adder` unconditionally adds the sign-extended immediate to the PC to produce an intermediate signal, `pc_branch`, that is fed into a `branch_mux`. The branch MUX selects between `pc_incr` (PC + 4) and `pc_branch`  (PC + offset) based on the value of `pc_src AND br_taken`. Note that this solution is technically suboptimal; if this lab were completed again, the `pc_adder` would add either 4 or the branch offset based on the select signal to slightly reduce the amount of hardware.
 
 Below are the instantiations of the new components required for the datapath.
 
@@ -76,7 +75,29 @@ WITH br_ctrl SELECT
 
 ```
 
-Additionally, the data and instruction memories (seperate in this version) were routed to properly fetch and store words in little-endian format (where most significant byte is at the highest memory address).
+Additionally, the data and instruction memories (seperate in this version) were routed to properly fetch and store words in little-endian format (where most significant byte is at the highest memory address). Reads are done combinationally, while reads are sequential. The code for data memory is shown below, (the code for instruction memory is nearly identical, except it cannot be written to):
+
+```vhdl
+-- Convert lower 10 bits of 32-bit address to integer
+    addr_int <= 0 WHEN is_x(address(N_ADDR_BITS - 1 DOWNTO 0)) ELSE to_integer(unsigned(address(N_ADDR_BITS - 1 DOWNTO 0)));
+
+    -- Combinational read in little-endian order with bounds protection
+    data <= RAM(addr_int + 3) & RAM(addr_int + 2) & RAM(addr_int + 1) & RAM(addr_int)
+            WHEN addr_int <= MAX_WORD_ADDR ELSE (OTHERS => '0');
+
+    -- Synchronous write in little-endian order
+    sync_write : PROCESS (clock)
+    BEGIN
+        IF RISING_EDGE(clock) THEN
+            IF write_en = '1' AND addr_int <= MAX_WORD_ADDR THEN
+                RAM(addr_int)     <= write_data(7 DOWNTO 0);
+                RAM(addr_int + 1) <= write_data(15 DOWNTO 8);
+                RAM(addr_int + 2) <= write_data(23 DOWNTO 16);
+                RAM(addr_int + 3) <= write_data(31 DOWNTO 24);
+            END IF;
+        END IF;
+    END PROCESS sync_write;
+```
 
 #### Multi-Cycle RISC-V CPU Design & Extension
 
@@ -169,23 +190,18 @@ WHEN EXECUTE =>
 ```
 
 ### Calculations/Assumptions
-> Clearly state any calculations performed and assumptions made during the design process.
 
 For the multi-cycle CPU, the jump and link register (`JALR`) instruction does not set the LSB of the immediate to 0. This is not to the RV32I standard, but for simplicity, this functionality is dropped. We assume that any immediate value used in a `JALR` instruction is even already.
 
 `SLL` only shifts based on the bottom 5 LSBs. This is done to avoid shifting out the entirety of `rs1` to 0. The bottom 5 is done as a register is 32-bits = $2^5$-bits. 
 
 ### Flowchart of the Design
-> Include a flowchart that illustrates the overall design process or logic flow of your system.
 
 #### Multi-Cycle RISC-V CPU FSM
 
 ![Figure 1: Multi-cycle RISC-V CPU FSM](images/multi_cycle_fsm.png)
 
 *Figure 1. Multi-cycle RISC-V CPU FSM.*
-
-### Truth Table & Functional Block Diagram
-> Provide a truth table for small designs or for internal blocks if the design is complex. This should outline the expected outputs for all possible inputs. Additionally, include a functional block diagram that illustrates the overall structure and major components of your design, showing how different blocks interact with each other.
 
 ### Synthesized Schematic
 > Include the schematic generated after synthesis, showing the actual hardware implementation of your design. If the schematic is too large, you may break it up into smaller, more manageable pieces for clarity.
@@ -227,11 +243,8 @@ For the multi-cycle CPU, the jump and link register (`JALR`) instruction does no
 *Figure 9. Multi-cycle CPU ALU schematic.*
 
 ## Simulation
-> Document the simulation and results, including:
 
 ### Test Cases Table & Explanation
-> Provide a brief explanation of the test cases used to verify the design, including the rationale behind each test and an explanation of edge cases used to verify the design.
-
 
 #### Single-Cycle Testbench Program
 
@@ -365,7 +378,6 @@ SIGNAL RAM : memory_data := (
 ```
 
 ### Simulation Results
-> Include figures and waveforms from the simulation, accompanied by a brief explanation of the observed results and their significance.
 
 #### Single-Cycle Simulation Results
 
@@ -404,9 +416,6 @@ The following shows the results for the multi-cycle CPU testbench. What is impor
 *Figure 16. Multi-cycle CPU simulation waveform 5.*
 
 ## Results 
-> Present the results of your implementation, comparing them with expected outcomes. Discuss any discrepancies and analyze the performance of the design.
-
-### Results
 
 #### Single-Cycle CPU
 
@@ -419,8 +428,8 @@ The multi-cycle loop matched its expected result: `x6` reached 5, equal to `x8`,
 The multiplication subroutine also produced the expected result. The simulation showed `x10 = 0x96` (150), matching \(25 \times 6\). The `jalr` return took the PC from `0x48` back to `0x28`, the address of the instruction after the call (Figures 15 and 16).
 
 One discrepancy appeared in Figure 16: after the instruction at PC `0x2C` (`halt`), the PC advanced to `0x30` and the CPU began executing the subroutine again. Therefore, the waveform does not show the CPU stopping at `halt`. The halt instruction encoding and the controller’s HALT decode should be checked.
+
 ## Conclusion
-> Summarize the outcomes of the lab, including any challenges encountered and how they were addressed. Discuss the effectiveness of the design and any potential improvements.
 
 The simulations demonstrated the expected operation of the tested single-cycle and multi-cycle CPU instructions. In the single-cycle design, `x1` reached 50 (`0x32`), and the branch behavior matched the program’s loop conditions. In the multi-cycle design, `x6` reached 5 and the multiplication subroutine produced `x10 = 150` (`0x96`); the `jalr` return also sent the PC back to the instruction after the call.
 
@@ -430,11 +439,12 @@ One challenge was that the original multi-cycle controller code did not work cor
 
 It was also difficult to check the final assembly program. Assembly can be hard to read, and a mistake in an instruction or branch address can make the CPU go to the wrong place. We used the waveforms to follow the PC, instructions, and register values while checking the program.
 
-The datapath was also hard to follow because it was large and mostly flat. Most of the components were shown at the same level instead of being divided into smaller parts. This made it difficult to track the signals and understand how data moved through the CPU. A clearer schematic or a more modular design would make it easier to debug.
-
-
-## References
-> Cite any references used during the lab, including textbooks, websites, articles or AI Assistants.
+The datapath was also hard to follow because it was large and mostly flat in scope. Most of the components are at the same level instead of being divided into smaller contained pieces. This made it difficult to track the signals and understand how data moved through the CPU. Intermediate components containing other components may have made the datapath easier to keep track of.
 
 ## Team Contribution
-> Clearly indicate the specific contributions made by each team member in the lab, including design, simulation, implementation, and report writing.
+
+Peer programming and debugging was used in this lab, so exact numbers or percentages are not provided. Report was a collaborative process.
+
+Dion Walton: Design, simulation, implementation, report writing.
+
+Anahita Houshyar: Design, simulation, implementation, report writing.
