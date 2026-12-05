@@ -27,11 +27,12 @@ ARCHITECTURE Behavioral OF branch_comparator IS
     END FUNCTION bool_to_std_logic;
 BEGIN
     WITH br_ctrl SELECT
-        br_taken <= bool_to_std_logic(rs1 = rs2) WHEN "000", -- BEQ
-        bool_to_std_logic(rs1 /= rs2) WHEN "001", -- BNE
-        bool_to_std_logic(signed(rs1) < signed(rs2)) WHEN "100", -- BLT
-        bool_to_std_logic(signed(rs1) >= signed(rs2)) WHEN "101", -- BGE
-        bool_to_std_logic(unsigned(rs1) < unsigned(rs2)) WHEN "110", -- BLTU
+        br_taken <= 
+        bool_to_std_logic(rs1 = rs2)                      WHEN "000", -- BEQ
+        bool_to_std_logic(rs1 /= rs2)                     WHEN "001", -- BNE
+        bool_to_std_logic(signed(rs1) < signed(rs2))      WHEN "100", -- BLT
+        bool_to_std_logic(signed(rs1) >= signed(rs2))     WHEN "101", -- BGE
+        bool_to_std_logic(unsigned(rs1) < unsigned(rs2))  WHEN "110", -- BLTU
         bool_to_std_logic(unsigned(rs1) >= unsigned(rs2)) WHEN "111", -- BGEU
-        '0' WHEN OTHERS;
+        'U' WHEN OTHERS;
 END ARCHITECTURE Behavioral;

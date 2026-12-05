@@ -76,7 +76,7 @@ BEGIN
             in0 => pc_incr,
             in1 => pc_branch,
             out_y => pc_next,
-            sel => br_sel
+            sel => br_sel --br_sel <= pc_src and br_taken;
         );
 
     dp_branch_comparator : ENTITY work.branch_comparator(Behavioral)
